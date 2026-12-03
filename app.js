@@ -49,6 +49,11 @@
   const keyFor = (i) => fromB64(state.keys[i]);
 
   async function init() {
+    // Open the page with ?reset to wipe progress in this browser and return to the login.
+    if (new URLSearchParams(location.search).has("reset")) {
+      localStorage.removeItem(STORE);
+      history.replaceState(null, "", location.pathname);
+    }
     SPRITE.drawOn($("#portrait"));
     data = await (await fetch("quests.enc.json", { cache: "no-store" })).json();
     document.title = data.title;
