@@ -288,6 +288,18 @@
     el("path", { d: "M0,-44 L8,0 L0,44 L-8,0 Z", fill: "#7a5530" }, cg);
     el("path", { d: "M-44,0 L0,8 L44,0 L0,-8 Z", fill: "#a07a52" }, cg);
     const N = el("text", { y: -50, "text-anchor": "middle", class: "map-label" }, cg); N.textContent = "N";
+    // CN Tower, next to the starting point in Toronto
+    const [tx, ty] = [ANCHORS[0][0] - 50, ANCHORS[0][1] + 20];
+    const tw = el("g", { transform: `translate(${tx} ${ty})` }, deco);
+    const towerStyle = { fill: "#c9a978", stroke: "#7a5530", "stroke-width": 2, "stroke-linejoin": "round" };
+    el("ellipse", { cx: 0, cy: 2, rx: 18, ry: 4, fill: "#7a5530", opacity: .25 }, tw);
+    el("path", { d: "M-13,0 L-3,-88 L3,-88 L13,0 Z", ...towerStyle }, tw);          // main shaft
+    el("path", { d: "M-2.5,-100 L-2,-130 L2,-130 L2.5,-100 Z", ...towerStyle }, tw); // upper shaft
+    el("rect", { x: -15, y: -100, width: 30, height: 12, rx: 5, ...towerStyle }, tw); // main pod
+    el("line", { x1: -15, y1: -94, x2: 15, y2: -94, stroke: "#7a5530", "stroke-width": 1.5 }, tw);
+    el("rect", { x: -5, y: -135, width: 10, height: 6, rx: 2, ...towerStyle }, tw);   // sky pod
+    el("line", { x1: 0, y1: -135, x2: 0, y2: -172, stroke: "#7a5530", "stroke-width": 2.5, "stroke-linecap": "round" }, tw); // antenna
+    el("circle", { cx: 0, cy: -173, r: 2.5, fill: "#b23a2e" }, tw);
     // sea monster, for fun
     el("path", { d: "M900 470 q12 -22 24 0 q12 -22 24 0", fill: "none", stroke: "#4c7484", "stroke-width": 4, "stroke-linecap": "round" }, deco);
 
@@ -330,7 +342,7 @@
         el("circle", { r: isNext ? 13 : 11, fill: visited ? "#b23a2e" : "#f6ecd2", stroke: "#7a5530", "stroke-width": 3 }, g);
         if (!visited) { const q = el("text", { y: 5, "text-anchor": "middle", class: "map-q" }, g); q.textContent = "?"; }
       }
-      const name = i === 0 ? "Start" : state.rewards[i - 1]?.place;
+      const name = i === 0 ? "Toronto" : state.rewards[i - 1]?.place;
       if (name) {
         const t = el("text", { y: last ? 38 : 30, "text-anchor": "middle", class: "map-label" }, g);
         t.textContent = name;
