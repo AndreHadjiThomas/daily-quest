@@ -1,0 +1,5 @@
+# SECRET: riddles, answers and the destination in plain text
+quests.source.json
+.DS_Store
+# SECRET: encryption keys (keep them so rebuilds don't reset her progress)
+quests.keys.json

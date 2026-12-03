@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>A Quest</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="login" class="screen hidden">
+    <div class="scroll-card">
+      <canvas id="portrait" width="128" height="208" aria-label="Your character"></canvas>
+      <h1 id="login-title">A Quest</h1>
+      <p class="lede">A treasure lies at the end of the road.<br/>Only the chosen one may enter.</p>
+      <form id="login-form" autocomplete="off">
+        <input id="password" type="password" placeholder="Secret word" autocapitalize="none" spellcheck="false" />
+        <button type="submit">Begin the quest</button>
+      </form>
+      <p id="login-msg" class="msg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <header>
+      <h1 id="game-title">A Quest</h1>
+      <div id="progress-pill">Day 0 / 0</div>
+    </header>
+    <main>
+      <div id="map-wrap">
+        <svg id="map" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Quest map"></svg>
+      </div>
+      <aside id="panel">
+        <div id="quest"></div>
+        <div id="inventory">
+          <h2>Clues collected</h2>
+          <ul id="clues"></ul>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal" class="hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="modal-body"></div>
+      <button id="modal-close">Continue</button>
+    </div>
+  </div>
+
+  <div id="confetti"></div>
+  <script src="sprite.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
