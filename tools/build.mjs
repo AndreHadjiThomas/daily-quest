@@ -80,7 +80,11 @@ for (let i = 0; i < days.length; i++) {
     unlock: d.unlock || addDays(src.startDate, i),
     payload: await encryptWith(keys[i], { title: d.title, riddle: d.riddle, hint: d.hint || null }),
     wraps: await wrap(keys[i + 1], d.answers),
-    reward: await encryptWith(keys[i + 1], { ...d.reward, final: isLast }),
+    // trail = earlier places/clues, so progress can be rebuilt from the latest key alone
+    reward: await encryptWith(keys[i + 1], {
+      ...d.reward, final: isLast,
+      trail: days.slice(0, i).map((x) => ({ place: x.reward.place, fragment: x.reward.fragment })),
+    }),
     decoys: await Promise.all((d.decoys || []).map(async (dc) => {
       const dk = crypto.getRandomValues(new Uint8Array(32));
       return { wraps: await wrap(dk, dc.answers), box: await encryptWith(dk, { message: dc.message }) };
