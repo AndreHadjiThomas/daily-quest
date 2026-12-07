@@ -113,3 +113,4 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 380px; gap: 1rem; padd
 }
 .recap-title { margin: 1.2rem 0 .4rem; font-family: var(--pixel); }
 .recap { text-align: left; padding-left: 1.2rem; margin: 0; display: grid; gap: .35rem; font-size: .95rem; }
+.catchup { font-size: .9rem; font-style: italic; color: var(--brown); margin: 0 0 .8rem; }

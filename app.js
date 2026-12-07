@@ -43,15 +43,42 @@
 
   // ---------- state ----------
   let data, state, quest = null, wrongCount = 0, busy = false;
+  // Progress lives in localStorage, with a backup cookie holding just the latest key.
+  // If either survives, she picks up exactly where she left off.
+  const COOKIE = "qp", cookiePath = location.pathname.replace(/[^/]*$/, "");
   const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || null; } catch { return null; } };
-  const save = () => localStorage.setItem(STORE, JSON.stringify(state));
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private mode */ }
+    const n = solvedCount();
+    document.cookie = `${COOKIE}=${encodeURIComponent(JSON.stringify({ n, k: state.keys[n] }))}; max-age=31536000; path=${cookiePath}; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+  }
+  function clearSaved() {
+    localStorage.removeItem(STORE);
+    document.cookie = `${COOKIE}=; max-age=0; path=${cookiePath}`;
+  }
+  function readCookie() {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`));
+    try { return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch { return null; }
+  }
+  // Rebuild the full state from "n quests solved" + the key that opens quest n+1.
+  async function restoreFrom(n, k, hints = {}) {
+    const keys = [...Array(n).fill(""), k];
+    let rewards = [];
+    if (n > 0) {
+      const r = await aesDecrypt(fromB64(k), data.days[n - 1].reward);
+      rewards = [...(r.trail || []), r];
+    } else {
+      await aesDecrypt(fromB64(k), data.days[0].payload); // validates the key
+    }
+    return { keys, rewards, hints };
+  }
   const solvedCount = () => state.keys.length - 1;
   const keyFor = (i) => fromB64(state.keys[i]);
 
   async function init() {
     // Open the page with ?reset to wipe progress in this browser and return to the login.
     if (new URLSearchParams(location.search).has("reset")) {
-      localStorage.removeItem(STORE);
+      clearSaved();
       history.replaceState(null, "", location.pathname);
     }
     SPRITE.drawOn($("#portrait"));
@@ -59,8 +86,17 @@
     document.title = data.title;
     $("#login-title").textContent = data.title;
     $("#game-title").textContent = data.title;
-    state = load() || { keys: [], rewards: [], hints: {} };
-    if (state.keys.length) startGame(); else show("#login");
+    navigator.storage?.persist?.().catch(() => {});
+    state = load();
+    if (!state?.keys?.length) {
+      const c = readCookie();
+      state = null;
+      if (c && Number.isInteger(c.n) && c.k) {
+        try { state = await restoreFrom(c.n, c.k); } catch { /* stale cookie */ }
+      }
+    }
+    state = state || { keys: [], rewards: [], hints: {} };
+    if (state.keys.length) { save(); startGame(); } else show("#login");
   }
 
   function show(sel) {
@@ -139,6 +175,7 @@
     quest = await aesDecrypt(keyFor(i), day.payload);
     wrongCount = 0;
     const hintShown = state.hints[i];
+    const behind = data.days.some((d, j) => j > i && d.unlock <= todayISO());
     box.innerHTML = `
       <p class="eyebrow">Quest ${i + 1} of ${data.days.length}</p>
       <h2>${esc(quest.title)}</h2>
@@ -148,6 +185,7 @@
         <button type="submit">Answer</button>
       </form>
       <p id="answer-msg" class="msg" role="status"></p>
+      ${behind ? `<p class="catchup">Already solved some of these on another phone or browser? Type your most recent answer to skip ahead.</p>` : ""}
       ${quest.hint ? `<div id="hint-zone">${hintShown
         ? `<p class="hint">💡 ${esc(quest.hint)}</p>`
         : `<button class="ghost" id="hint-btn">Need a hint?</button>`}</div>` : ""}`;
@@ -174,7 +212,13 @@
     const input = $("#answer"), msg = $("#answer-msg");
     busy = true;
     msg.textContent = "…";
-    const next = await unwrap(input.value, data.days[i].wraps, data.iterations);
+    let j = i, next = await unwrap(input.value, data.days[i].wraps, data.iterations);
+    // a later quest's answer (already unlocked) skips ahead: progress lost on this device
+    for (let x = i + 1; !next && x < data.days.length; x++) {
+      if (data.days[x].unlock > todayISO()) break;
+      const k = await unwrap(input.value, data.days[x].wraps, data.iterations);
+      if (k) { j = x; next = k; }
+    }
     if (!next) {
       // decoy answers (e.g. the wrong city) get their own teasing reply
       for (const d of data.days[i].decoys || []) {
@@ -191,17 +235,24 @@
       shake($("#quest"));
       return;
     }
-    const reward = await aesDecrypt(next, data.days[i].reward);
-    state.keys.push(toB64(next));
-    state.rewards[i] = reward;
+    const from = stops[i].len;
+    if (j === i) {
+      const reward = await aesDecrypt(next, data.days[i].reward);
+      state.keys.push(toB64(next));
+      state.rewards[i] = reward;
+      msg.textContent = "✨ Correct!";
+    } else {
+      state = await restoreFrom(j + 1, toB64(next), state.hints);
+      msg.textContent = "✨ Welcome back! Picking up where you left off…";
+    }
     save();
-    msg.textContent = "✨ Correct!";
-    await walkTo(stops[i + 1].len);
+    const reward = state.rewards[j];
+    await walkTo(from, stops[j + 1].len);
     busy = false;
     renderAll();
     if (reward.final) showFinale(reward);
     else openModal(`
-      <p class="eyebrow">Quest ${i + 1} complete</p>
+      <p class="eyebrow">Quest ${j + 1} complete</p>
       <h2>${esc(reward.place || "Onward!")}</h2>
       <p>${esc(reward.message || "")}</p>
       ${reward.fragment ? `<div class="fragment">${esc(reward.fragment)}</div>` : ""}
@@ -363,9 +414,8 @@
     hero.setAttribute("transform", `translate(${p.x} ${p.y})${heroFlip ? " scale(-1 1)" : ""}`);
   }
 
-  function walkTo(target) {
+  function walkTo(from, target) {
     return new Promise((resolve) => {
-      const from = stops[solvedCount() - 1].len;
       const dur = 2600, t0 = performance.now();
       hero.classList.add("walking");
       const walked = $("#walked");
